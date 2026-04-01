@@ -1,0 +1,70 @@
+version: '3.9'
+
+# ─────────────────────────────────────────────
+#  SERVICES
+# ─────────────────────────────────────────────
+services:
+
+  # ── MongoDB ───────────────────────────────
+  mongodb:
+    image: mongo:7.0
+    container_name: lab_mongodb
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: admin123
+      MONGO_INITDB_DATABASE: labdb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+      - ./mongo-init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - lab_network
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  # ── MySQL ─────────────────────────────────
+  mysql:
+    image: mysql:8.3
+    container_name: lab_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: labdb
+      MYSQL_USER: lab_user
+      MYSQL_PASSWORD: lab_pass
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./mysql-init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - lab_network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-ulab_user", "-plab_pass"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+
+# ─────────────────────────────────────────────
+#  VOLUMES  (persistência de dados)
+# ─────────────────────────────────────────────
+volumes:
+  mongo_data:
+    name: lab_mongo_data
+  mysql_data:
+    name: lab_mysql_data
+
+# ─────────────────────────────────────────────
+#  NETWORKS  (rede compartilhada)
+# ─────────────────────────────────────────────
+networks:
+  lab_network:
+    name: lab_custom_network
+    driver: bridge
